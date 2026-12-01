@@ -338,6 +338,8 @@ button {
   padding: 10px 12px;
   border: 2px solid #d6c9ba;
   border-radius: 8px;
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 .game-over__input:focus {

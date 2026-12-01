@@ -21,7 +21,15 @@ var UI = (function () {
     els.gameOverScore = document.getElementById('game-over-score');
     els.recordForm = document.getElementById('record-form');
     els.recordSaved = document.getElementById('record-saved');
+    els.recordError = document.getElementById('record-error');
+    els.playerName = document.getElementById('player-name');
+    els.restartGame = document.getElementById('restart-game');
     els.undo = document.getElementById('undo');
+    els.leaderboard = document.getElementById('leaderboard');
+    els.leaderboardBody = document.getElementById('leaderboard-body');
+    els.leaderboardEmpty = document.getElementById('leaderboard-empty');
+    els.openLeaderboard = document.getElementById('open-leaderboard');
+    els.closeLeaderboard = document.getElementById('close-leaderboard');
 
     if (els.boardCells && els.boardCells.children.length === 0) {
       var fragment = document.createDocumentFragment();
@@ -187,6 +195,95 @@ var UI = (function () {
     }
   }
 
+  function formatDate(iso) {
+    var date = new Date(iso);
+    if (isNaN(date.getTime())) return '';
+    return date.toLocaleDateString('ru-RU');
+  }
+
+  function renderLeaderboard(records) {
+    if (!els.leaderboardBody) return;
+
+    els.leaderboardBody.textContent = '';
+
+    if (!records || records.length === 0) {
+      if (els.leaderboardEmpty) els.leaderboardEmpty.hidden = false;
+      return;
+    }
+
+    if (els.leaderboardEmpty) els.leaderboardEmpty.hidden = true;
+
+    for (var i = 0; i < records.length; i++) {
+      var record = records[i];
+      var row = document.createElement('tr');
+
+      var rank = document.createElement('td');
+      rank.textContent = String(i + 1);
+
+      var name = document.createElement('td');
+      name.textContent = record.name;
+
+      var score = document.createElement('td');
+      score.textContent = String(record.score);
+
+      var date = document.createElement('td');
+      date.textContent = formatDate(record.date);
+
+      row.appendChild(rank);
+      row.appendChild(name);
+      row.appendChild(score);
+      row.appendChild(date);
+      els.leaderboardBody.appendChild(row);
+    }
+  }
+
+  function openLeaderboard(records) {
+    if (!els.leaderboard) return;
+
+    renderLeaderboard(records);
+
+    if (!els.leaderboard.open) {
+      if (typeof els.leaderboard.showModal === 'function') {
+        els.leaderboard.showModal();
+      } else {
+        els.leaderboard.setAttribute('open', '');
+      }
+    }
+
+    if (els.body) els.body.classList.add('modal-open');
+  }
+
+  function closeLeaderboard() {
+    if (!els.leaderboard) return;
+
+    if (typeof els.leaderboard.close === 'function') {
+      els.leaderboard.close();
+    } else {
+      els.leaderboard.removeAttribute('open');
+    }
+
+    if (els.body) els.body.classList.remove('modal-open');
+    if (els.openLeaderboard && els.openLeaderboard.focus) {
+      els.openLeaderboard.focus();
+    }
+  }
+
+  function showRecordError() {
+    if (els.recordError) els.recordError.hidden = false;
+    if (els.playerName && els.playerName.focus) els.playerName.focus();
+  }
+
+  function hideRecordError() {
+    if (els.recordError) els.recordError.hidden = true;
+  }
+
+  function showSavedMessage() {
+    if (els.recordForm) els.recordForm.hidden = true;
+    if (els.recordError) els.recordError.hidden = true;
+    if (els.recordSaved) els.recordSaved.hidden = false;
+    if (els.restartGame && els.restartGame.focus) els.restartGame.focus();
+  }
+
   function showGameOver(state) {
     if (!els.gameOver) return;
 
@@ -194,12 +291,22 @@ var UI = (function () {
       els.gameOverScore.textContent = String(state.score);
     }
 
-    // Сохранение рекорда добавляется в следующем коммите.
-    if (els.recordForm) els.recordForm.hidden = true;
-    if (els.recordSaved) els.recordSaved.hidden = true;
-
     els.gameOver.hidden = false;
     if (els.body) els.body.classList.add('is-gameover');
+
+    if (state.recordSaved) {
+      showSavedMessage();
+      return;
+    }
+
+    if (els.recordForm) els.recordForm.hidden = false;
+    if (els.recordSaved) els.recordSaved.hidden = true;
+    hideRecordError();
+
+    if (els.playerName) {
+      els.playerName.value = '';
+      if (els.playerName.focus) els.playerName.focus();
+    }
   }
 
   function hideGameOver() {
@@ -220,6 +327,12 @@ var UI = (function () {
     animateMove: animateMove,
     setScore: setScore,
     setControlsEnabled: setControlsEnabled,
+    renderLeaderboard: renderLeaderboard,
+    openLeaderboard: openLeaderboard,
+    closeLeaderboard: closeLeaderboard,
+    showRecordError: showRecordError,
+    hideRecordError: hideRecordError,
+    showSavedMessage: showSavedMessage,
     showGameOver: showGameOver,
     hideGameOver: hideGameOver,
     updateControlsVisibility: updateControlsVisibility

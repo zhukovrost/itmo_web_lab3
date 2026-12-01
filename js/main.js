@@ -13,6 +13,14 @@
   var history = null;
   var isAnimating = false;
 
+  function refreshBest(records) {
+    var list = records || Storage.getLeaderboard();
+    var top = list.length ? list[0].score : 0;
+    if (top > bestScore) {
+      bestScore = top;
+    }
+  }
+
   function updateScore() {
     if (state.score > bestScore) {
       bestScore = state.score;
@@ -26,6 +34,18 @@
     UI.setControlsEnabled({ undo: canUndo });
   }
 
+  function saveSession() {
+    if (!state) return;
+
+    Storage.saveState({
+      grid: state.grid,
+      score: state.score,
+      status: state.status,
+      recordSaved: state.recordSaved,
+      history: history
+    });
+  }
+
   function newGame() {
     if (isAnimating) return;
 
@@ -34,15 +54,51 @@
     state = {
       grid: started.grid,
       score: 0,
-      status: 'playing'
+      status: 'playing',
+      recordSaved: false
     };
     history = null;
 
+    refreshBest();
     UI.hideGameOver();
     UI.renderInstant(state);
     updateScore();
     UI.updateControlsVisibility(state);
     updateUndoButton();
+    saveSession();
+  }
+
+  function restoreGame() {
+    var saved = Storage.loadState();
+
+    if (!saved) {
+      newGame();
+      return;
+    }
+
+    state = {
+      grid: saved.grid,
+      score: saved.score,
+      status: saved.status,
+      recordSaved: saved.recordSaved
+    };
+    history = saved.history;
+
+    if (state.status === 'playing' && Game.isGameOver(state.grid)) {
+      state.status = 'gameover';
+      history = null;
+    }
+
+    refreshBest();
+    UI.hideGameOver();
+    UI.renderInstant(state);
+    updateScore();
+    UI.updateControlsVisibility(state);
+    updateUndoButton();
+
+    if (state.status === 'gameover') {
+      UI.showGameOver(state);
+    }
   }
 
   function undo() {
@@ -60,6 +116,7 @@
     updateScore();
     UI.updateControlsVisibility(state);
     updateUndoButton();
+    saveSession();
   }
 
   function applyMove(direction) {
@@ -87,6 +144,7 @@
       history = null;
     }
 
+    saveSession();
     updateScore();
     UI.updateControlsVisibility(state);
 
@@ -103,6 +161,26 @@
         UI.showGameOver(state);
       }
     });
+  }
+
+  function saveRecord(rawName) {
+    if (!state || state.status !== 'gameover' || state.recordSaved) {
+      return;
+    }
+
+    var name = String(rawName || '').trim();
+    if (!name) {
+      UI.showRecordError();
+      return;
+    }
+
+    state.recordSaved = true;
+
+    var records = Storage.addRecord(name, state.score);
+    refreshBest(records);
+    updateScore();
+    saveSession();
+    UI.showSavedMessage();
   }
 
   function onKeyDown(event) {
@@ -138,18 +216,60 @@
       undoButton.addEventListener('click', undo);
     }
 
+    var openLeaderboardButton = document.getElementById('open-leaderboard');
+    if (openLeaderboardButton) {
+      openLeaderboardButton.addEventListener('click', function () {
+        UI.openLeaderboard(Storage.getLeaderboard());
+      });
+    }
+
+    var closeLeaderboardButton = document.getElementById('close-leaderboard');
+    if (closeLeaderboardButton) {
+      closeLeaderboardButton.addEventListener('click', UI.closeLeaderboard);
+    }
+
+    var leaderboard = document.getElementById('leaderboard');
+    if (leaderboard) {
+      leaderboard.addEventListener('close', function () {
+        document.body.classList.remove('modal-open');
+      });
+
+      leaderboard.addEventListener('click', function (event) {
+        if (event.target === leaderboard) {
+          UI.closeLeaderboard();
+        }
+      });
+    }
+
+    var nameInput = document.getElementById('player-name');
+    if (nameInput) {
+      nameInput.addEventListener('input', UI.hideRecordError);
+    }
+
     var recordForm = document.getElementById('record-form');
     if (recordForm) {
       recordForm.addEventListener('submit', function (event) {
-        event.preventDefault(); // сохранение рекорда — в следующем коммите
+        event.preventDefault();
+        var input = document.getElementById('player-name');
+        saveRecord(input ? input.value : '');
       });
+    }
+
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        saveSession();
+      }
+    });
+
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pagehide', saveSession);
     }
   }
 
   function init() {
     UI.init();
     bindEvents();
-    newGame();
+    restoreGame();
   }
 
   if (document.readyState === 'loading') {
