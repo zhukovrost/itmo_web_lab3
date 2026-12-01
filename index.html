@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>2048</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="page">
+    <header class="header">
+      <div class="header__title">
+        <h1 class="logo">2048</h1>
+        <p class="subtitle">Соберите плитку 2048</p>
+      </div>
+
+      <div class="scores">
+        <div class="score-card">
+          <span class="score-card__label">Счёт</span>
+          <span class="score-card__value" id="score" aria-live="polite">0</span>
+        </div>
+        <div class="score-card">
+          <span class="score-card__label">Рекорд</span>
+          <span class="score-card__value" id="best">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="game">
+      <div class="toolbar">
+        <p class="toolbar__hint">Соберите 2048!</p>
+        <div class="toolbar__actions">
+          <button class="btn btn--primary" id="new-game" type="button">Новая игра</button>
+          <button class="btn" id="undo" type="button" disabled>Отмена</button>
+          <button class="btn" id="open-leaderboard" type="button">Лидеры</button>
+        </div>
+      </div>
+
+      <section class="board" id="board" aria-label="Игровое поле 4 на 4">
+        <div class="board__cells" id="board-cells" aria-hidden="true"></div>
+        <div class="board__tiles" id="tile-layer" aria-hidden="true"></div>
+
+        <div class="game-over" id="game-over" role="dialog" aria-modal="true" aria-labelledby="game-over-title" hidden>
+          <div class="game-over__panel">
+            <h2 class="game-over__title" id="game-over-title">Игра окончена</h2>
+            <p class="game-over__message">
+              Ваш счёт: <strong id="game-over-score">0</strong>
+            </p>
+
+            <form class="game-over__form" id="record-form" novalidate>
+              <label class="game-over__label" for="player-name">Введите имя</label>
+              <input
+                class="game-over__input"
+                id="player-name"
+                name="player-name"
+                type="text"
+                maxlength="20"
+                autocomplete="nickname"
+                placeholder="Ваше имя"
+              >
+              <p class="game-over__error" id="record-error" role="alert" hidden>
+                Введите имя, чтобы сохранить рекорд.
+              </p>
+              <button class="btn btn--primary" id="save-record" type="submit">Сохранить результат</button>
+            </form>
+
+            <p class="game-over__saved" id="record-saved" hidden>Ваш рекорд сохранён.</p>
+
+            <button class="btn" id="restart-game" type="button">Начать заново</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="mobile-controls" id="mobile-controls" aria-label="Управление игрой" hidden>
+        <button class="mobile-controls__btn mobile-controls__btn--up" type="button" data-direction="up" aria-label="Сдвинуть вверх">↑</button>
+        <button class="mobile-controls__btn mobile-controls__btn--left" type="button" data-direction="left" aria-label="Сдвинуть влево">←</button>
+        <button class="mobile-controls__btn mobile-controls__btn--down" type="button" data-direction="down" aria-label="Сдвинуть вниз">↓</button>
+        <button class="mobile-controls__btn mobile-controls__btn--right" type="button" data-direction="right" aria-label="Сдвинуть вправо">→</button>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="leaderboard" id="leaderboard" aria-labelledby="leaderboard-title">
+    <div class="leaderboard__header">
+      <h2 class="leaderboard__title" id="leaderboard-title">Таблица лидеров</h2>
+      <button class="leaderboard__close" id="close-leaderboard" type="button" aria-label="Закрыть таблицу лидеров">×</button>
+    </div>
+
+    <div class="leaderboard__body">
+      <table class="leaderboard__table">
+        <caption class="visually-hidden">Топ-10 рекордов</caption>
+        <thead>
+          <tr>
+            <th scope="col">#</th>
+            <th scope="col">Имя</th>
+            <th scope="col">Очки</th>
+            <th scope="col">Дата</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+      </table>
+      <p class="leaderboard__empty" id="leaderboard-empty">Пока нет рекордов. Сыграйте партию!</p>
+    </div>
+  </dialog>
+</body>
+</html>
