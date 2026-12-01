@@ -207,6 +207,11 @@ button {
     calc(var(--x, 0) * (100% + var(--gap))),
     calc(var(--y, 0) * (100% + var(--gap)))
   );
+  transition: transform 120ms ease-in-out;
+}
+
+.board--no-anim .tile {
+  transition: none;
 }
 
 .tile__inner {
@@ -256,6 +261,32 @@ button {
   background: #3c3a32;
   color: var(--text-light);
   font-size: clamp(0.8rem, 4vmin, 1.5rem);
+}
+
+.tile__inner--merged {
+  animation: tile-pop 160ms ease-out both;
+}
+
+.tile__inner--new {
+  animation: tile-appear 140ms ease-out both;
+}
+
+@keyframes tile-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tile-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .game-over {
@@ -488,5 +519,16 @@ body.modal-open {
 
   .leaderboard__table td:last-child {
     white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile {
+    transition: none;
+  }
+
+  .tile__inner--merged,
+  .tile__inner--new {
+    animation: none;
   }
 }

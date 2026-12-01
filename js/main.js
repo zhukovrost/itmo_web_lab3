@@ -10,6 +10,8 @@
 
   var state = null;
   var bestScore = 0;
+  var history = null;
+  var isAnimating = false;
 
   function updateScore() {
     if (state.score > bestScore) {
@@ -18,7 +20,15 @@
     UI.setScore(state.score, bestScore);
   }
 
+  function updateUndoButton() {
+    var canUndo = !!state && !!history &&
+      state.status === 'playing' && !isAnimating;
+    UI.setControlsEnabled({ undo: canUndo });
+  }
+
   function newGame() {
+    if (isAnimating) return;
+
     var started = Game.spawnTiles(Game.createEmptyGrid(), 2);
 
     state = {
@@ -26,37 +36,73 @@
       score: 0,
       status: 'playing'
     };
+    history = null;
 
     UI.hideGameOver();
-    UI.renderState(state);
+    UI.renderInstant(state);
     updateScore();
     UI.updateControlsVisibility(state);
-    UI.setControlsEnabled({ undo: false });
+    updateUndoButton();
+  }
+
+  function undo() {
+    if (!state || !history || state.status !== 'playing' || isAnimating) {
+      return;
+    }
+
+    state.grid = Game.cloneGrid(history.grid);
+    state.score = history.score;
+    state.status = 'playing';
+    history = null;
+
+    UI.hideGameOver();
+    UI.renderInstant(state);
+    updateScore();
+    UI.updateControlsVisibility(state);
+    updateUndoButton();
   }
 
   function applyMove(direction) {
-    if (!state || state.status !== 'playing') return;
+    if (!state || state.status !== 'playing' || isAnimating) return;
 
     var result = Game.moveGrid(state.grid, direction);
     if (!result.moved) return;
+
+    history = {
+      grid: Game.cloneGrid(state.grid),
+      score: state.score
+    };
+    isAnimating = true;
+    updateUndoButton();
 
     state.grid = result.grid;
     state.score += result.gained;
 
     var spawnCount = Math.random() < 0.1 ? 2 : 1;
-    state.grid = Game.spawnTiles(state.grid, spawnCount).grid;
+    var spawnResult = Game.spawnTiles(state.grid, spawnCount);
+    state.grid = spawnResult.grid;
 
     if (Game.isGameOver(state.grid)) {
       state.status = 'gameover';
+      history = null;
     }
 
-    UI.renderState(state);
     updateScore();
     UI.updateControlsVisibility(state);
 
-    if (state.status === 'gameover') {
-      UI.showGameOver(state);
-    }
+    UI.animateMove(result.moves, function () {
+      UI.renderState(state, {
+        mergedCells: result.mergedCells,
+        spawned: spawnResult.spawned
+      });
+
+      isAnimating = false;
+      updateUndoButton();
+
+      if (state.status === 'gameover') {
+        UI.showGameOver(state);
+      }
+    });
   }
 
   function onKeyDown(event) {
@@ -69,6 +115,8 @@
     if (!state || state.status !== 'playing') return;
 
     event.preventDefault();
+
+    if (isAnimating) return;
     applyMove(direction);
   }
 
@@ -83,6 +131,11 @@
     var restartButton = document.getElementById('restart-game');
     if (restartButton) {
       restartButton.addEventListener('click', newGame);
+    }
+
+    var undoButton = document.getElementById('undo');
+    if (undoButton) {
+      undoButton.addEventListener('click', undo);
     }
 
     var recordForm = document.getElementById('record-form');
