@@ -180,6 +180,7 @@ button {
 .board__cells {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(4, 1fr);
   gap: var(--gap);
   width: 100%;
   height: 100%;
