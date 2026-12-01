@@ -25,11 +25,16 @@ var UI = (function () {
     els.playerName = document.getElementById('player-name');
     els.restartGame = document.getElementById('restart-game');
     els.undo = document.getElementById('undo');
+    els.mobileControls = document.getElementById('mobile-controls');
     els.leaderboard = document.getElementById('leaderboard');
     els.leaderboardBody = document.getElementById('leaderboard-body');
     els.leaderboardEmpty = document.getElementById('leaderboard-empty');
     els.openLeaderboard = document.getElementById('open-leaderboard');
     els.closeLeaderboard = document.getElementById('close-leaderboard');
+
+    if (els.mobileControls) {
+      els.mobileControls.hidden = false;
+    }
 
     if (els.boardCells && els.boardCells.children.length === 0) {
       var fragment = document.createDocumentFragment();

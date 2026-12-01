@@ -183,6 +183,12 @@
     UI.showSavedMessage();
   }
 
+  function onMobileDirection(direction) {
+    if (document.body.classList.contains('modal-open')) return;
+    if (!state || state.status !== 'playing') return;
+    applyMove(direction);
+  }
+
   function onKeyDown(event) {
     var direction = DIRECTIONS[event.key];
     if (!direction || event.repeat) return;
@@ -214,6 +220,21 @@
     var undoButton = document.getElementById('undo');
     if (undoButton) {
       undoButton.addEventListener('click', undo);
+    }
+
+    var mobileControls = document.getElementById('mobile-controls');
+    if (mobileControls) {
+      var mobileButtons = mobileControls.children;
+      for (var i = 0; i < mobileButtons.length; i++) {
+        var direction = mobileButtons[i].getAttribute('data-direction');
+        if (!direction) continue;
+
+        (function (button, dir) {
+          button.addEventListener('click', function () {
+            onMobileDirection(dir);
+          });
+        })(mobileButtons[i], direction);
+      }
     }
 
     var openLeaderboardButton = document.getElementById('open-leaderboard');
