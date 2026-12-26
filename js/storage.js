@@ -1,15 +1,22 @@
-var Storage = (function () {
+const Storage = (function () {
   'use strict';
 
-  var STATE_KEY = 'game2048:state:v1';
-  var LEADERBOARD_KEY = 'game2048:leaderboard:v1';
-  var VERSION = 1;
-  var MAX_RECORDS = 10;
-  var MAX_NAME_LENGTH = 20;
+  const STATE_KEY = 'game2048:state:v1';
+  const LEADERBOARD_KEY = 'game2048:leaderboard:v1';
+  const VERSION = 1;
+  const MAX_RECORDS = 10;
+  const MAX_NAME_LENGTH = 20;
 
-  var availabilityChecked = false;
-  var availableStorage = null;
-  var memoryLeaderboard = [];
+  let availabilityChecked = false;
+  let availableStorage = null;
+  let memoryLeaderboard = [];
+  let onError = null;
+
+  function reportError(message) {
+    if (typeof onError === 'function') {
+      onError(message);
+    }
+  }
 
   function getStorage() {
     if (availabilityChecked) return availableStorage;
@@ -18,19 +25,20 @@ var Storage = (function () {
     try {
       if (typeof window === 'undefined' || !window.localStorage) return null;
 
-      var testKey = '__2048_storage_test__';
+      let testKey = '__2048_storage_test__';
       window.localStorage.setItem(testKey, '1');
       window.localStorage.removeItem(testKey);
       availableStorage = window.localStorage;
     } catch (error) {
       availableStorage = null;
+      reportError('Хранилище недоступно: прогресс и рекорды не сохранятся.');
     }
 
     return availableStorage;
   }
 
   function safeGet(key) {
-    var storage = getStorage();
+    let storage = getStorage();
     if (!storage) return null;
     try {
       return storage.getItem(key);
@@ -40,22 +48,23 @@ var Storage = (function () {
   }
 
   function safeSet(key, value) {
-    var storage = getStorage();
+    let storage = getStorage();
     if (!storage) return;
     try {
       storage.setItem(key, value);
     } catch (error) {
-      // Приватный режим или переполнение — игра продолжает работать без сохранения.
+      availableStorage = null;
+      reportError('Не удалось сохранить прогресс: хранилище недоступно.');
     }
   }
 
   function safeRemove(key) {
-    var storage = getStorage();
+    let storage = getStorage();
     if (!storage) return;
     try {
       storage.removeItem(key);
     } catch (error) {
-      // ignore
+      reportError('Не удалось удалить сохранённые данные.');
     }
   }
 
@@ -74,10 +83,10 @@ var Storage = (function () {
   function isValidGrid(grid) {
     if (!Array.isArray(grid) || grid.length !== 4) return false;
 
-    for (var row = 0; row < 4; row++) {
+    for (let row = 0; row < 4; row++) {
       if (!Array.isArray(grid[row]) || grid[row].length !== 4) return false;
-      for (var col = 0; col < 4; col++) {
-        var value = grid[row][col];
+      for (let col = 0; col < 4; col++) {
+        let value = grid[row][col];
         if (value !== 0 && !isPowerOfTwo(value)) return false;
       }
     }
@@ -115,11 +124,11 @@ var Storage = (function () {
   }
 
   function loadState() {
-    var raw = safeGet(STATE_KEY);
+    let raw = safeGet(STATE_KEY);
     if (!raw) return null;
 
     try {
-      var data = JSON.parse(raw);
+      let data = JSON.parse(raw);
       if (!isValidState(data)) {
         safeRemove(STATE_KEY);
         return null;
@@ -147,7 +156,7 @@ var Storage = (function () {
       return;
     }
 
-    var data = {
+    let data = {
       version: VERSION,
       grid: cloneGrid(state.grid),
       score: state.score,
@@ -194,18 +203,18 @@ var Storage = (function () {
       return sortRecords(memoryLeaderboard.slice()).slice(0, MAX_RECORDS);
     }
 
-    var raw = safeGet(LEADERBOARD_KEY);
+    let raw = safeGet(LEADERBOARD_KEY);
     if (!raw) return [];
 
     try {
-      var data = JSON.parse(raw);
+      let data = JSON.parse(raw);
       if (!Array.isArray(data)) {
         safeRemove(LEADERBOARD_KEY);
         return [];
       }
 
-      var records = [];
-      for (var i = 0; i < data.length; i++) {
+      let records = [];
+      for (let i = 0; i < data.length; i++) {
         if (isValidRecord(data[i])) {
           records.push({
             name: data[i].name.trim(),
@@ -223,8 +232,8 @@ var Storage = (function () {
   }
 
   function addRecord(name, score) {
-    var records = getLeaderboard();
-    var normalized = normalizeName(name);
+    let records = getLeaderboard();
+    let normalized = normalizeName(name);
 
     if (!normalized || !isValidScore(score)) {
       return records;
@@ -248,11 +257,14 @@ var Storage = (function () {
   }
 
   function getBestScore() {
-    var records = getLeaderboard();
+    let records = getLeaderboard();
     return records.length ? records[0].score : 0;
   }
 
   return {
+    setErrorHandler: function (handler) {
+      onError = typeof handler === 'function' ? handler : null;
+    },
     loadState: loadState,
     saveState: saveState,
     clearState: clearState,

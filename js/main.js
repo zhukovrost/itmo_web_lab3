@@ -1,21 +1,21 @@
 (function () {
   'use strict';
 
-  var DIRECTIONS = {
+  const DIRECTIONS = {
     ArrowUp: 'up',
     ArrowDown: 'down',
     ArrowLeft: 'left',
     ArrowRight: 'right'
   };
 
-  var state = null;
-  var bestScore = 0;
-  var history = null;
-  var isAnimating = false;
+  let state = null;
+  let bestScore = 0;
+  let history = null;
+  let isAnimating = false;
 
   function refreshBest(records) {
-    var list = records || Storage.getLeaderboard();
-    var top = list.length ? list[0].score : 0;
+    let list = records || Storage.getLeaderboard();
+    let top = list.length ? list[0].score : 0;
     if (top > bestScore) {
       bestScore = top;
     }
@@ -29,7 +29,7 @@
   }
 
   function updateUndoButton() {
-    var canUndo = !!state && !!history &&
+    let canUndo = !!state && !!history &&
       state.status === 'playing' && !isAnimating;
     UI.setControlsEnabled({ undo: canUndo });
   }
@@ -49,7 +49,7 @@
   function newGame() {
     if (isAnimating) return;
 
-    var started = Game.spawnTiles(Game.createEmptyGrid(), 2);
+    let started = Game.spawnTiles(Game.createEmptyGrid(), 2);
 
     state = {
       grid: started.grid,
@@ -69,7 +69,7 @@
   }
 
   function restoreGame() {
-    var saved = Storage.loadState();
+    let saved = Storage.loadState();
 
     if (!saved) {
       newGame();
@@ -122,7 +122,7 @@
   function applyMove(direction) {
     if (!state || state.status !== 'playing' || isAnimating) return;
 
-    var result = Game.moveGrid(state.grid, direction);
+    let result = Game.moveGrid(state.grid, direction);
     if (!result.moved) return;
 
     history = {
@@ -135,8 +135,8 @@
     state.grid = result.grid;
     state.score += result.gained;
 
-    var spawnCount = Math.random() < 0.1 ? 2 : 1;
-    var spawnResult = Game.spawnTiles(state.grid, spawnCount);
+    let spawnCount = Math.random() < 0.1 ? 2 : 1;
+    let spawnResult = Game.spawnTiles(state.grid, spawnCount);
     state.grid = spawnResult.grid;
 
     if (Game.isGameOver(state.grid)) {
@@ -168,7 +168,7 @@
       return;
     }
 
-    var name = String(rawName || '').trim();
+    let name = String(rawName || '').trim();
     if (!name) {
       UI.showRecordError();
       return;
@@ -176,7 +176,7 @@
 
     state.recordSaved = true;
 
-    var records = Storage.addRecord(name, state.score);
+    let records = Storage.addRecord(name, state.score);
     refreshBest(records);
     updateScore();
     saveSession();
@@ -190,10 +190,10 @@
   }
 
   function onKeyDown(event) {
-    var direction = DIRECTIONS[event.key];
+    let direction = DIRECTIONS[event.key];
     if (!direction || event.repeat) return;
 
-    var tagName = event.target && event.target.tagName;
+    let tagName = event.target && event.target.tagName;
     if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') return;
     if (document.body.classList.contains('modal-open')) return;
     if (!state || state.status !== 'playing') return;
@@ -207,26 +207,26 @@
   function bindEvents() {
     document.addEventListener('keydown', onKeyDown);
 
-    var newGameButton = document.getElementById('new-game');
+    let newGameButton = document.getElementById('new-game');
     if (newGameButton) {
       newGameButton.addEventListener('click', newGame);
     }
 
-    var restartButton = document.getElementById('restart-game');
+    let restartButton = document.getElementById('restart-game');
     if (restartButton) {
       restartButton.addEventListener('click', newGame);
     }
 
-    var undoButton = document.getElementById('undo');
+    let undoButton = document.getElementById('undo');
     if (undoButton) {
       undoButton.addEventListener('click', undo);
     }
 
-    var mobileControls = document.getElementById('mobile-controls');
+    let mobileControls = document.getElementById('mobile-controls');
     if (mobileControls) {
-      var mobileButtons = mobileControls.children;
-      for (var i = 0; i < mobileButtons.length; i++) {
-        var direction = mobileButtons[i].getAttribute('data-direction');
+      let mobileButtons = mobileControls.children;
+      for (let i = 0; i < mobileButtons.length; i++) {
+        let direction = mobileButtons[i].getAttribute('data-direction');
         if (!direction) continue;
 
         (function (button, dir) {
@@ -237,19 +237,19 @@
       }
     }
 
-    var openLeaderboardButton = document.getElementById('open-leaderboard');
+    let openLeaderboardButton = document.getElementById('open-leaderboard');
     if (openLeaderboardButton) {
       openLeaderboardButton.addEventListener('click', function () {
         UI.openLeaderboard(Storage.getLeaderboard());
       });
     }
 
-    var closeLeaderboardButton = document.getElementById('close-leaderboard');
+    let closeLeaderboardButton = document.getElementById('close-leaderboard');
     if (closeLeaderboardButton) {
       closeLeaderboardButton.addEventListener('click', UI.closeLeaderboard);
     }
 
-    var leaderboard = document.getElementById('leaderboard');
+    let leaderboard = document.getElementById('leaderboard');
     if (leaderboard) {
       leaderboard.addEventListener('close', function () {
         document.body.classList.remove('modal-open');
@@ -262,16 +262,16 @@
       });
     }
 
-    var nameInput = document.getElementById('player-name');
+    let nameInput = document.getElementById('player-name');
     if (nameInput) {
       nameInput.addEventListener('input', UI.hideRecordError);
     }
 
-    var recordForm = document.getElementById('record-form');
+    let recordForm = document.getElementById('record-form');
     if (recordForm) {
       recordForm.addEventListener('submit', function (event) {
         event.preventDefault();
-        var input = document.getElementById('player-name');
+        let input = document.getElementById('player-name');
         saveRecord(input ? input.value : '');
       });
     }
@@ -289,6 +289,7 @@
 
   function init() {
     UI.init();
+    Storage.setErrorHandler(UI.showError);
     bindEvents();
     restoreGame();
   }

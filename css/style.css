@@ -494,6 +494,34 @@ body.modal-open {
   overflow: hidden;
 }
 
+.toast {
+  position: fixed;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 100;
+  max-width: min(320px, calc(100vw - 32px));
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #b03a2e;
+  color: #fffdf8;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgba(60, 50, 40, 0.3);
+  animation: toast-in 200ms ease-out;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (max-width: 600px) {
   .page {
     padding-top: calc(16px + env(safe-area-inset-top, 0px));
@@ -611,6 +639,10 @@ body.modal-open {
 
   .tile__inner--merged,
   .tile__inner--new {
+    animation: none;
+  }
+
+  .toast {
     animation: none;
   }
 }

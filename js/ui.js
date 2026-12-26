@@ -1,10 +1,12 @@
-var UI = (function () {
+const UI = (function () {
   'use strict';
 
-  var SIZE = 4;
-  var ANIMATION_MS = 130;
-  var els = {};
-  var tilesByCell = {};
+  const SIZE = 4;
+  const ANIMATION_MS = 130;
+  const TOAST_VISIBLE_MS = 3000;
+  const els = {};
+  let tilesByCell = {};
+  let toastTimer = null;
 
   function cellKey(row, col) {
     return row + ',' + col;
@@ -31,15 +33,16 @@ var UI = (function () {
     els.leaderboardEmpty = document.getElementById('leaderboard-empty');
     els.openLeaderboard = document.getElementById('open-leaderboard');
     els.closeLeaderboard = document.getElementById('close-leaderboard');
+    els.toast = document.getElementById('toast');
 
     if (els.mobileControls) {
       els.mobileControls.hidden = false;
     }
 
     if (els.boardCells && els.boardCells.children.length === 0) {
-      var fragment = document.createDocumentFragment();
-      for (var i = 0; i < SIZE * SIZE; i++) {
-        var cell = document.createElement('div');
+      let fragment = document.createDocumentFragment();
+      for (let i = 0; i < SIZE * SIZE; i++) {
+        let cell = document.createElement('div');
         cell.className = 'cell';
         fragment.appendChild(cell);
       }
@@ -48,22 +51,22 @@ var UI = (function () {
   }
 
   function makeCellSet(cells) {
-    var set = {};
+    let set = {};
     if (!cells) return set;
-    for (var i = 0; i < cells.length; i++) {
+    for (let i = 0; i < cells.length; i++) {
       set[cellKey(cells[i].row, cells[i].col)] = true;
     }
     return set;
   }
 
   function createTile(row, col, value, mergedCells, newCells) {
-    var key = cellKey(row, col);
-    var tile = document.createElement('div');
+    let key = cellKey(row, col);
+    let tile = document.createElement('div');
     tile.className = 'tile';
     tile.style.setProperty('--x', String(col));
     tile.style.setProperty('--y', String(row));
 
-    var inner = document.createElement('div');
+    let inner = document.createElement('div');
     inner.className = 'tile__inner';
     inner.dataset.value = String(value);
     inner.textContent = String(value);
@@ -87,16 +90,16 @@ var UI = (function () {
     if (!els.tileLayer) return;
 
     options = options || {};
-    var mergedCells = makeCellSet(options.mergedCells);
-    var newCells = makeCellSet(options.spawned);
+    let mergedCells = makeCellSet(options.mergedCells);
+    let newCells = makeCellSet(options.spawned);
 
     tilesByCell = {};
     els.tileLayer.textContent = '';
 
-    var fragment = document.createDocumentFragment();
-    for (var row = 0; row < SIZE; row++) {
-      for (var col = 0; col < SIZE; col++) {
-        var value = state.grid[row][col];
+    let fragment = document.createDocumentFragment();
+    for (let row = 0; row < SIZE; row++) {
+      for (let col = 0; col < SIZE; col++) {
+        let value = state.grid[row][col];
         if (value !== 0) {
           fragment.appendChild(
             createTile(row, col, value, mergedCells, newCells)
@@ -118,8 +121,8 @@ var UI = (function () {
 
     renderState(state);
 
-    var win = getWindow();
-    var raf = win && win.requestAnimationFrame
+    let win = getWindow();
+    let raf = win && win.requestAnimationFrame
       ? win.requestAnimationFrame.bind(win)
       : function (fn) { return setTimeout(fn, 0); };
 
@@ -133,7 +136,7 @@ var UI = (function () {
   }
 
   function prefersReducedMotion() {
-    var win = getWindow();
+    let win = getWindow();
     return !!(win && win.matchMedia &&
       win.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
@@ -148,15 +151,15 @@ var UI = (function () {
       return;
     }
 
-    var moving = 0;
+    let moving = 0;
 
-    for (var i = 0; i < moves.length; i++) {
-      var move = moves[i];
+    for (let i = 0; i < moves.length; i++) {
+      let move = moves[i];
       if (move.from.row === move.to.row && move.from.col === move.to.col) {
         continue;
       }
 
-      var tile = tilesByCell[cellKey(move.from.row, move.from.col)];
+      let tile = tilesByCell[cellKey(move.from.row, move.from.col)];
       if (!tile) continue;
 
       tile.style.setProperty('--x', String(move.to.col));
@@ -169,8 +172,8 @@ var UI = (function () {
       return;
     }
 
-    var finished = false;
-    var timer = setTimeout(finish, ANIMATION_MS + 60);
+    let finished = false;
+    let timer = setTimeout(finish, ANIMATION_MS + 60);
 
     function finish() {
       if (finished) return;
@@ -201,7 +204,7 @@ var UI = (function () {
   }
 
   function formatDate(iso) {
-    var date = new Date(iso);
+    let date = new Date(iso);
     if (isNaN(date.getTime())) return '';
     return date.toLocaleDateString('ru-RU');
   }
@@ -218,20 +221,20 @@ var UI = (function () {
 
     if (els.leaderboardEmpty) els.leaderboardEmpty.hidden = true;
 
-    for (var i = 0; i < records.length; i++) {
-      var record = records[i];
-      var row = document.createElement('tr');
+    for (let i = 0; i < records.length; i++) {
+      let record = records[i];
+      let row = document.createElement('tr');
 
-      var rank = document.createElement('td');
+      let rank = document.createElement('td');
       rank.textContent = String(i + 1);
 
-      var name = document.createElement('td');
+      let name = document.createElement('td');
       name.textContent = record.name;
 
-      var score = document.createElement('td');
+      let score = document.createElement('td');
       score.textContent = String(record.score);
 
-      var date = document.createElement('td');
+      let date = document.createElement('td');
       date.textContent = formatDate(record.date);
 
       row.appendChild(rank);
@@ -271,6 +274,26 @@ var UI = (function () {
     if (els.openLeaderboard && els.openLeaderboard.focus) {
       els.openLeaderboard.focus();
     }
+  }
+
+  /*
+   * Показывает уведомление в углу экрана и скрывает его через
+   * TOAST_VISIBLE_MS; повторный вызов перезапускает таймер.
+   */
+  function showError(message) {
+    if (!els.toast) return;
+
+    els.toast.textContent = message;
+    els.toast.hidden = false;
+
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+
+    toastTimer = setTimeout(function () {
+      els.toast.hidden = true;
+      toastTimer = null;
+    }, TOAST_VISIBLE_MS);
   }
 
   function showRecordError() {
@@ -335,6 +358,7 @@ var UI = (function () {
     renderLeaderboard: renderLeaderboard,
     openLeaderboard: openLeaderboard,
     closeLeaderboard: closeLeaderboard,
+    showError: showError,
     showRecordError: showRecordError,
     hideRecordError: hideRecordError,
     showSavedMessage: showSavedMessage,
